@@ -185,6 +185,55 @@ impl Calculator {
             }
         }
     }
+
+    pub fn handle_key_event(&mut self, key: KeyCode) -> bool {
+        match key {
+            KeyCode::Char(c @ '0'..='9') => {
+                self.input_digit(c);
+            }
+            KeyCode::Char('.') => {
+                self.input_decimal();
+            }
+            KeyCode::Char('+') => self.input_operator('+'),
+            KeyCode::Char('-') => self.input_operator('-'),
+            KeyCode::Char('*') => self.input_operator('×'),
+            KeyCode::Char('/') => self.input_operator('÷'),
+            KeyCode::Enter | KeyCode::Char('=') => {
+                self.compute();
+            }
+            KeyCode::Char('c') | KeyCode::Char('C') => {
+                self.clear();
+            }
+            KeyCode::Backspace => {
+                self.backspace();
+            }
+            KeyCode::Esc => {
+                return false;
+            }
+            KeyCode::Up => {
+                if self.focus.0 > 0 {
+                    self.focus.0 -= 1;
+                }
+            }
+            KeyCode::Down => {
+                if self.focus.0 < 4 {
+                    self.focus.0 += 1;
+                }
+            }
+            KeyCode::Left => {
+                if self.focus.1 > 0 {
+                    self.focus.1 -= 1;
+                }
+            }
+            KeyCode::Right => {
+                if self.focus.1 < 3 {
+                    self.focus.1 += 1;
+                }
+            }
+            _ => {}
+        }
+        true
+    }
 }
 
 /// 为 Calculator 实现 ratatui Widget trait，支持渲染

@@ -153,6 +153,27 @@ impl Calculator {
     }
 }
 
+/// 为 Calculator 实现 ratatui Widget trait，支持渲染
+impl ratatui::widgets::Widget for &Calculator {
+    fn render(self, area: ratatui::layout::Rect, buf: &mut ratatui::buffer::Buffer) {
+        use ratatui::widgets::{Block, Borders, Paragraph};
+
+        // 渲染显示屏（最小实现，后续 Task 10 将完善）
+        let display = Paragraph::new(self.display.as_str())
+            .block(Block::default().borders(Borders::ALL).title("Calculator"));
+        display.render(area, buf);
+    }
+}
+
+impl Calculator {
+    /// 渲染计算器到 Frame
+    pub fn render(&self, frame: &mut Frame) {
+        let area = frame.area();
+        // 使用 Widget trait 的 render 方法
+        ratatui::widgets::Widget::render(self, area, frame.buffer_mut());
+    }
+}
+
 impl Default for Calculator {
     fn default() -> Self {
         Self::new()

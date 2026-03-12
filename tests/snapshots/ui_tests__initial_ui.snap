@@ -1,0 +1,34 @@
+---
+source: tests/ui_tests.rs
+expression: output
+---
+TestBackend { buffer: Buffer {
+    area: Rect { x: 0, y: 0, width: 40, height: 20 },
+    content: [
+        "┌Calculator────────────────────────────┐",
+        "│0                                     │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "│                                      │",
+        "└──────────────────────────────────────┘",
+    ],
+    styles: [
+        x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+    ]
+}, scrollback: Buffer {
+    area: Rect { x: 0, y: 0, width: 40, height: 0 }
+}, cursor: false, pos: (0, 0) }

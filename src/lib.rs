@@ -202,9 +202,63 @@ impl ratatui::widgets::Widget for &Calculator {
 impl Calculator {
     /// 渲染计算器到 Frame
     pub fn render(&self, frame: &mut Frame) {
+        use ratatui::layout::{Constraint, Direction, Layout, Rect};
+
         let area = frame.area();
-        // 使用 Widget trait 的 render 方法
-        ratatui::widgets::Widget::render(self, area, frame.buffer_mut());
+
+        let chunks = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Length(3), Constraint::Min(10)])
+            .split(area);
+
+        // 显示屏
+        let display = Paragraph::new(format!("> {}", self.display))
+            .style(Style::default().bg(DISPLAY_BG).fg(Color::White))
+            .block(Block::default().borders(Borders::ALL));
+        frame.render_widget(display, chunks[0]);
+
+        // 按钮区域
+        let button_width = 4 * 3 + 1;
+        let button_height = 5 * 3 + 1;
+        let start_x = (chunks[1].width.saturating_sub(button_width as u16)) / 2;
+        let start_y = chunks[1].y + (chunks[1].height.saturating_sub(button_height as u16)) / 2;
+
+        for (row_idx, row) in BUTTONS.iter().enumerate() {
+            for (col_idx, &button) in row.iter().enumerate() {
+                if button == ' ' {
+                    continue;
+                }
+
+                let x = start_x + (col_idx as u16 * 3);
+                let y = start_y + (row_idx as u16 * 3);
+
+                let is_dark = (row_idx + col_idx) % 2 == 0;
+                let bg = if button == '=' {
+                    EQUALS_BG
+                } else if is_dark {
+                    DARK_BG
+                } else {
+                    LIGHT_BG
+                };
+
+                let is_focused = self.focus == (row_idx, col_idx);
+                let border_style = if is_focused {
+                    Style::default().fg(FOCUS_FG)
+                } else {
+                    Style::default()
+                };
+
+                let button_area = Rect::new(x, y, 3, 3);
+                let btn = Paragraph::new(format!(" {} ", button))
+                    .style(Style::default().bg(bg).fg(Color::White))
+                    .block(
+                        Block::default()
+                            .borders(Borders::ALL)
+                            .border_style(border_style),
+                    );
+                frame.render_widget(btn, button_area);
+            }
+        }
     }
 }
 

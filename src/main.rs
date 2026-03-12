@@ -55,6 +55,13 @@ impl Calculator {
             self.current = self.current * 10.0 + digit_value;
         }
     }
+
+    pub fn input_decimal(&mut self) {
+        if !self.has_decimal {
+            self.display.push('.');
+            self.has_decimal = true;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -82,6 +89,26 @@ mod tests {
         calc.input_digit('3');
         assert_eq!(calc.display, "53");
         assert_eq!(calc.current, 53.0);
+    }
+
+    #[test]
+    fn test_input_decimal() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.input_decimal();
+        calc.input_digit('3');
+        assert_eq!(calc.display, "5.3");
+        assert!((calc.current - 5.3).abs() < 0.0001);
+    }
+
+    #[test]
+    fn test_input_decimal_only_once() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.input_decimal();
+        calc.input_decimal(); // 第二次应该无效
+        calc.input_digit('3');
+        assert_eq!(calc.display, "5.3"); // 不是 "5..3"
     }
 }
 

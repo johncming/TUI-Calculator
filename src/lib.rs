@@ -6,6 +6,7 @@
 #[allow(unused_imports)]
 use ratatui::{
     crossterm::event::{self, Event, KeyCode, MouseButton, MouseEvent, MouseEventKind},
+    layout::Rect,
     style::{Color, Style},
     widgets::{Block, Borders, Paragraph},
     DefaultTerminal, Frame,
@@ -233,6 +234,44 @@ impl Calculator {
             _ => {}
         }
         true
+    }
+
+    pub fn handle_mouse_event(&mut self, mouse: MouseEvent, frame_area: Rect) {
+        if mouse.kind != MouseEventKind::Down(MouseButton::Left) {
+            return;
+        }
+
+        let button_width = 4 * 3 + 1;
+        let button_height = 5 * 3 + 1;
+        let display_height = 3u16;
+
+        let start_x = (frame_area.width.saturating_sub(button_width)) / 2;
+        let start_y = display_height + (frame_area.height.saturating_sub(display_height + button_height)) / 2;
+
+        let col = mouse.column.saturating_sub(start_x) / 3;
+        let row = mouse.row.saturating_sub(start_y) / 3;
+
+        if row < 5 && col < 4 {
+            let button = BUTTONS[row as usize][col as usize];
+            if button != ' ' {
+                self.focus = (row as usize, col as usize);
+                if let Some(action) = button_to_action(button) {
+                    self.execute_action(action);
+                }
+            }
+        }
+    }
+
+    pub fn execute_action(&mut self, action: Action) {
+        match action {
+            Action::Digit(d) => self.input_digit(d),
+            Action::Decimal => self.input_decimal(),
+            Action::Operator(op) => self.input_operator(op),
+            Action::Equals => self.compute(),
+            Action::Clear => self.clear(),
+            Action::Backspace => self.backspace(),
+            Action::ToggleSign => self.toggle_sign(),
+        }
     }
 }
 

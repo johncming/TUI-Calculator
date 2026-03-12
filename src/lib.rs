@@ -8,7 +8,7 @@ use ratatui::{
     crossterm::event::{self, Event, KeyCode, MouseButton, MouseEvent, MouseEventKind},
     layout::Rect,
     style::{Color, Style},
-    widgets::{Block, Borders, Paragraph},
+    widgets::Paragraph,
     DefaultTerminal, Frame,
 };
 #[allow(unused_imports)]
@@ -33,6 +33,12 @@ pub const DISPLAY_BG: Color = Color::Rgb(30, 34, 42);
 pub const EQUALS_BG: Color = Color::Rgb(76, 175, 80);
 /// 焦点边框色
 pub const FOCUS_FG: Color = Color::Yellow;
+
+/// 布局常量
+pub const BUTTON_COLS: usize = 4;
+pub const BUTTON_CHAR_WIDTH: u16 = 3;
+pub const BUTTON_ROWS: usize = 5;
+pub const DISPLAY_HEIGHT: u16 = 1;
 
 /// 按钮位置到动作的映射
 pub fn button_to_action(button: char) -> Option<Action> {
@@ -241,17 +247,15 @@ impl Calculator {
             return;
         }
 
-        let button_width = 4 * 3 + 1;
-        let button_height = 5 * 3 + 1;
-        let display_height = 3u16;
+        let button_width = BUTTON_COLS as u16 * BUTTON_CHAR_WIDTH;
+        let start_x = frame_area.x + (frame_area.width.saturating_sub(button_width)) / 2;
+        let start_y = frame_area.y + DISPLAY_HEIGHT;
 
-        let start_x = (frame_area.width.saturating_sub(button_width)) / 2;
-        let start_y = display_height + (frame_area.height.saturating_sub(display_height + button_height)) / 2;
+        // 计算点击的按钮位置
+        let col = mouse.column.saturating_sub(start_x) / BUTTON_CHAR_WIDTH;
+        let row = mouse.row.saturating_sub(start_y);
 
-        let col = mouse.column.saturating_sub(start_x) / 3;
-        let row = mouse.row.saturating_sub(start_y) / 3;
-
-        if row < 5 && col < 4 {
+        if (row as usize) < BUTTON_ROWS && (col as usize) < BUTTON_COLS {
             let button = BUTTONS[row as usize][col as usize];
             if button != ' ' {
                 self.focus = (row as usize, col as usize);
@@ -275,50 +279,51 @@ impl Calculator {
     }
 }
 
-/// 为 Calculator 实现 ratatui Widget trait，支持渲染
-impl ratatui::widgets::Widget for &Calculator {
-    fn render(self, area: ratatui::layout::Rect, buf: &mut ratatui::buffer::Buffer) {
-        use ratatui::widgets::{Block, Borders, Paragraph};
-
-        // 渲染显示屏（最小实现，后续 Task 10 将完善）
-        let display = Paragraph::new(self.display.as_str())
-            .block(Block::default().borders(Borders::ALL).title("Calculator"));
-        display.render(area, buf);
-    }
-}
-
 impl Calculator {
     /// 渲染计算器到 Frame
     pub fn render(&self, frame: &mut Frame) {
-        use ratatui::layout::{Constraint, Direction, Layout, Rect};
+        use ratatui::layout::Rect;
 
         let area = frame.area();
 
-        let chunks = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Length(3), Constraint::Min(10)])
-            .split(area);
+        // 显示区：单行，右对齐
+        let display_text = self.display.as_str();
+        let display_width = area.width as usize;
+        let padded = if display_text.len() >= display_width {
+            display_text.to_string()
+        } else {
+            format!("{:>width$}", display_text, width = display_width)
+        };
 
-        // 显示屏
-        let display = Paragraph::new(format!("> {}", self.display))
-            .style(Style::default().bg(DISPLAY_BG).fg(Color::White))
-            .block(Block::default().borders(Borders::ALL));
-        frame.render_widget(display, chunks[0]);
+        let display = Paragraph::new(padded)
+            .style(Style::default().bg(DISPLAY_BG).fg(Color::White));
+        frame.render_widget(display, Rect::new(area.x, area.y, area.width, DISPLAY_HEIGHT));
 
-        // 按钮区域
-        let button_width = 4 * 3 + 1;
-        let button_height = 5 * 3 + 1;
-        let start_x = (chunks[1].width.saturating_sub(button_width as u16)) / 2;
-        let start_y = chunks[1].y + (chunks[1].height.saturating_sub(button_height as u16)) / 2;
+        // 按钮区域：紧凑网格，无边框
+        let button_width = BUTTON_COLS as u16 * BUTTON_CHAR_WIDTH;
 
-        for (row_idx, row) in BUTTONS.iter().enumerate() {
-            for (col_idx, &button) in row.iter().enumerate() {
+        // 计算起始位置，居中
+        let start_x = area.x + (area.width.saturating_sub(button_width)) / 2;
+        let start_y = area.y + DISPLAY_HEIGHT;
+
+        // 计算可渲染的按钮行数（防止越界）
+        let available_height = area.height.saturating_sub(DISPLAY_HEIGHT);
+        let max_rows = (available_height as usize).min(BUTTON_ROWS);
+
+        for row_idx in 0..max_rows {
+            for col_idx in 0..BUTTON_COLS {
+                let button = BUTTONS[row_idx][col_idx];
                 if button == ' ' {
                     continue;
                 }
 
-                let x = start_x + (col_idx as u16 * 3);
-                let y = start_y + (row_idx as u16 * 3);
+                let x = start_x + (col_idx as u16 * BUTTON_CHAR_WIDTH);
+                let y = start_y + row_idx as u16;
+
+                // 防止水平越界
+                if x + BUTTON_CHAR_WIDTH > area.x + area.width {
+                    continue;
+                }
 
                 let is_dark = (row_idx + col_idx) % 2 == 0;
                 let bg = if button == '=' {
@@ -330,21 +335,12 @@ impl Calculator {
                 };
 
                 let is_focused = self.focus == (row_idx, col_idx);
-                let border_style = if is_focused {
-                    Style::default().fg(FOCUS_FG)
-                } else {
-                    Style::default()
-                };
+                let fg = if is_focused { FOCUS_FG } else { Color::White };
 
-                let button_area = Rect::new(x, y, 3, 3);
-                let btn = Paragraph::new(format!(" {} ", button))
-                    .style(Style::default().bg(bg).fg(Color::White))
-                    .block(
-                        Block::default()
-                            .borders(Borders::ALL)
-                            .border_style(border_style),
-                    );
-                frame.render_widget(btn, button_area);
+                let btn_text = format!(" {} ", button);
+                let btn = Paragraph::new(btn_text)
+                    .style(Style::default().bg(bg).fg(fg));
+                frame.render_widget(btn, Rect::new(x, y, BUTTON_CHAR_WIDTH, 1));
             }
         }
     }

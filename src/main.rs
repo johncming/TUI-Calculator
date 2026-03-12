@@ -111,6 +111,39 @@ impl Calculator {
             self.has_decimal = result.fract() != 0.0;
         }
     }
+
+    pub fn clear(&mut self) {
+        self.display = "0".to_string();
+        self.current = 0.0;
+        self.operator = None;
+        self.prev = None;
+        self.has_decimal = false;
+    }
+
+    pub fn backspace(&mut self) {
+        if self.display.len() > 1 {
+            self.display.pop();
+            if !self.display.contains('.') {
+                self.has_decimal = false;
+            }
+            self.current = self.display.parse().unwrap_or(0.0);
+        } else {
+            self.display = "0".to_string();
+            self.current = 0.0;
+            self.has_decimal = false;
+        }
+    }
+
+    pub fn toggle_sign(&mut self) {
+        if self.current != 0.0 {
+            self.current = -self.current;
+            if self.display.starts_with('-') {
+                self.display.remove(0);
+            } else {
+                self.display.insert(0, '-');
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -190,6 +223,48 @@ mod tests {
         calc.input_operator('÷');
         calc.input_digit('2');
         calc.compute();
+        assert_eq!(calc.display, "5");
+    }
+
+    #[test]
+    fn test_clear() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.input_operator('+');
+        calc.input_digit('3');
+        calc.clear();
+        assert_eq!(calc.display, "0");
+        assert_eq!(calc.current, 0.0);
+        assert!(calc.operator.is_none());
+        assert!(calc.prev.is_none());
+    }
+
+    #[test]
+    fn test_backspace() {
+        let mut calc = Calculator::new();
+        calc.input_digit('1');
+        calc.input_digit('2');
+        calc.input_digit('3');
+        calc.backspace();
+        assert_eq!(calc.display, "12");
+    }
+
+    #[test]
+    fn test_backspace_to_zero() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.backspace();
+        assert_eq!(calc.display, "0");
+    }
+
+    #[test]
+    fn test_toggle_sign() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.toggle_sign();
+        assert_eq!(calc.display, "-5");
+        assert!((calc.current - (-5.0)).abs() < 0.0001);
+        calc.toggle_sign();
         assert_eq!(calc.display, "5");
     }
 }

@@ -1,0 +1,15 @@
+[package]
+name = "tui-calc"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ratatui = "0.29"
+crossterm = "0.28"
+
+[dev-dependencies]
+insta = "1.42"
+
+[[test]]
+name = "ui_tests"
+path = "tests/ui_tests.rs"

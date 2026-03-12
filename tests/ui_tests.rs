@@ -17,3 +17,30 @@ fn test_initial_ui() {
     let output = render_to_string(&calc);
     insta::assert_snapshot!(output);
 }
+
+#[test]
+fn test_after_input_number() {
+    let mut calc = Calculator::new();
+    calc.input_digit('1');
+    calc.input_digit('2');
+    calc.input_digit('3');
+    let output = render_to_string(&calc);
+    insta::assert_snapshot!(output);
+}
+
+#[test]
+fn test_focus_navigation() {
+    let mut calc = Calculator::new();
+    calc.focus = (2, 1); // 焦点在 '5' 上
+    let output = render_to_string(&calc);
+    insta::assert_snapshot!(output);
+}
+
+#[test]
+fn test_after_calculation() {
+    let mut calc = Calculator::new();
+    calc.input_digit('4');
+    calc.input_digit('2');
+    let output = render_to_string(&calc);
+    insta::assert_snapshot!(output);
+}

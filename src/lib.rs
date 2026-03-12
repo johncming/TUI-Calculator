@@ -13,6 +13,40 @@ use ratatui::{
 #[allow(unused_imports)]
 use std::io;
 
+/// 按钮网格布局
+pub const BUTTONS: [[char; 4]; 5] = [
+    ['C', '⌫', '±', '÷'],
+    ['7', '8', '9', '×'],
+    ['4', '5', '6', '-'],
+    ['1', '2', '3', '+'],
+    ['0', '.', '=', ' '],
+];
+
+/// 深色背景
+pub const DARK_BG: Color = Color::Rgb(40, 44, 52);
+/// 浅色背景
+pub const LIGHT_BG: Color = Color::Rgb(60, 64, 72);
+/// 显示屏背景
+pub const DISPLAY_BG: Color = Color::Rgb(30, 34, 42);
+/// 等号背景
+pub const EQUALS_BG: Color = Color::Rgb(76, 175, 80);
+/// 焦点边框色
+pub const FOCUS_FG: Color = Color::Yellow;
+
+/// 按钮位置到动作的映射
+pub fn button_to_action(button: char) -> Option<Action> {
+    match button {
+        '0'..='9' => Some(Action::Digit(button)),
+        '+' | '-' | '×' | '÷' => Some(Action::Operator(button)),
+        '.' => Some(Action::Decimal),
+        '=' => Some(Action::Equals),
+        'C' => Some(Action::Clear),
+        '⌫' => Some(Action::Backspace),
+        '±' => Some(Action::ToggleSign),
+        _ => None,
+    }
+}
+
 /// 按钮动作
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {

@@ -62,6 +62,55 @@ impl Calculator {
             self.has_decimal = true;
         }
     }
+
+    pub fn input_operator(&mut self, op: char) {
+        if self.operator.is_some() {
+            self.compute_internal();
+        }
+        self.prev = Some(self.current);
+        self.operator = Some(op);
+        self.current = 0.0;
+        self.display = "0".to_string();
+        self.has_decimal = false;
+    }
+
+    pub fn compute(&mut self) {
+        if self.operator.is_some() && self.prev.is_some() {
+            self.compute_internal();
+            self.operator = None;
+            self.prev = None;
+        }
+    }
+
+    fn compute_internal(&mut self) {
+        if let (Some(op), Some(prev)) = (self.operator, self.prev) {
+            let result = match op {
+                '+' => prev + self.current,
+                '-' => prev - self.current,
+                '×' | '*' => prev * self.current,
+                '÷' | '/' => {
+                    if self.current == 0.0 {
+                        self.display = "Error".to_string();
+                        self.current = 0.0;
+                        self.operator = None;
+                        self.prev = None;
+                        self.has_decimal = false;
+                        return;
+                    }
+                    prev / self.current
+                }
+                _ => self.current,
+            };
+
+            if result.fract() == 0.0 {
+                self.display = format!("{}", result as i64);
+            } else {
+                self.display = format!("{}", result);
+            }
+            self.current = result;
+            self.has_decimal = result.fract() != 0.0;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -109,6 +158,39 @@ mod tests {
         calc.input_decimal(); // 第二次应该无效
         calc.input_digit('3');
         assert_eq!(calc.display, "5.3"); // 不是 "5..3"
+    }
+
+    #[test]
+    fn test_addition() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        calc.input_operator('+');
+        calc.input_digit('3');
+        calc.compute();
+        assert_eq!(calc.display, "8");
+        assert!((calc.current - 8.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn test_multiplication() {
+        let mut calc = Calculator::new();
+        calc.input_digit('6');
+        calc.input_operator('×');
+        calc.input_digit('7');
+        calc.compute();
+        assert_eq!(calc.display, "42");
+        assert!((calc.current - 42.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn test_division() {
+        let mut calc = Calculator::new();
+        calc.input_digit('1');
+        calc.input_digit('0');
+        calc.input_operator('÷');
+        calc.input_digit('2');
+        calc.compute();
+        assert_eq!(calc.display, "5");
     }
 }
 

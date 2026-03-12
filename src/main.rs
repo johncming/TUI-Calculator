@@ -39,6 +39,22 @@ impl Calculator {
             has_decimal: false,
         }
     }
+
+    pub fn input_digit(&mut self, digit: char) {
+        let digit_value = digit.to_digit(10).unwrap() as f64;
+        if self.display == "0" && !self.has_decimal {
+            self.display = digit.to_string();
+            self.current = digit_value;
+        } else if self.has_decimal {
+            self.display.push(digit);
+            let decimal_places = self.display.len() - self.display.find('.').unwrap() - 1;
+            let multiplier = 10_f64.powi(-(decimal_places as i32));
+            self.current += digit_value * multiplier;
+        } else {
+            self.display.push(digit);
+            self.current = self.current * 10.0 + digit_value;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -53,6 +69,19 @@ mod tests {
         assert!(calc.operator.is_none());
         assert!(calc.prev.is_none());
         assert_eq!(calc.focus, (1, 0)); // 注意：初始焦点在 '7' 上
+    }
+
+    #[test]
+    fn test_input_digit() {
+        let mut calc = Calculator::new();
+        calc.input_digit('5');
+        assert_eq!(calc.display, "5");
+        assert_eq!(calc.current, 5.0);
+        assert_eq!(calc.focus, (1, 0)); // 焦点不变
+
+        calc.input_digit('3');
+        assert_eq!(calc.display, "53");
+        assert_eq!(calc.current, 53.0);
     }
 }
 
